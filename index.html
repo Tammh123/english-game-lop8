@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduGame Lớp 8 - THCS Global Success</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .shake { animation: shake 0.4s ease-in-out; }
+        .btn-duo { transition: all 0.1s; }
+        .btn-duo:active:not(:disabled) { transform: translateY(4px); border-bottom-width: 0px; margin-top: 4px; }
+        .difficulty-btn.active { background-color: #3b82f6; color: white; border-color: #2563eb; }
+        ::-webkit-scrollbar { display: none; }
+        body { -ms-overflow-style: none; scrollbar-width: none; background-color: #f3f4f6; user-select: none; touch-action: manipulation; }
+        .app-container { max-width: 480px; margin: 0 auto; background-color: #ffffff; min-height: 100vh; display: flex; flex-direction: column; box-shadow: 0 0 20px rgba(0,0,0,0.1); position: relative; overflow-x: hidden; }
+        .screen { display: none; flex: 1; flex-direction: column; padding: 1.5rem; }
+        .screen.active { display: flex; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        canvas#confetti-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+    </style>
+</head>
+<body class="text-gray-800 font-sans">
+
+    <div class="app-container">
+        <canvas id="confetti-canvas" class="hidden"></canvas>
+
+        <div id="top-bar" class="hidden items-center justify-between p-4 pt-6 bg-white sticky top-0 z-10 border-b-2 border-gray-100">
+            <button onclick="returnToHome()" class="text-gray-400 hover:text-gray-600 text-2xl px-2"><i class="fas fa-times"></i></button>
+            <div class="flex-1 mx-4 bg-gray-200 rounded-full h-4 relative overflow-hidden">
+                <div id="progress-bar" class="bg-green-500 h-full rounded-full transition-all duration-500 w-0">
+                    <div class="bg-white opacity-30 h-1 w-full mt-0.5 mx-1 rounded"></div>
+                </div>
+            </div>
+            <div class="font-bold text-orange-500 flex items-center gap-1 text-lg">
+                <i class="fas fa-fire"></i> <span id="xp-counter">0</span>
+            </div>
+        </div>
+
+        <div id="screen-0" class="screen active justify-start items-center text-center pt-8">
+            <div class="mb-6 w-full">
+                <i class="fas fa-graduation-cap text-5xl text-blue-600 mb-3 drop-shadow-md"></i>
+                <h1 class="text-3xl font-extrabold text-gray-800 mb-1">Tiếng Anh Lớp 8</h1>
+                <p class="text-gray-500 font-medium text-sm">Chinh phục từ vựng THCS</p>
+            </div>
+
+            <div class="w-full bg-blue-50 p-4 rounded-2xl mb-6 border-2 border-blue-100">
+                <h3 class="text-sm font-bold text-blue-800 mb-3 text-left"><i class="fas fa-sliders-h mr-1"></i> Chọn Độ Khó:</h3>
+                <div class="flex gap-2">
+                    <button onclick="setDifficulty('easy', this)" class="difficulty-btn flex-1 py-2 rounded-xl border-2 border-gray-200 bg-white text-gray-600 font-bold text-sm">🟢 Dễ</button>
+                    <button onclick="setDifficulty('normal', this)" class="difficulty-btn active flex-1 py-2 rounded-xl border-2 border-blue-600 bg-blue-500 text-white font-bold text-sm">🟡 Vừa</button>
+                    <button onclick="setDifficulty('hard', this)" class="difficulty-btn flex-1 py-2 rounded-xl border-2 border-gray-200 bg-white text-gray-600 font-bold text-sm">🔴 Khó</button>
+                </div>
+                <p id="difficulty-desc" class="text-xs text-blue-600 mt-2 font-medium">Bao gồm: Học từ ➡️ Trắc nghiệm ➡️ Điền chữ</p>
+            </div>
+
+            <div id="category-list" class="w-full flex flex-col gap-3 pb-8">
+                </div>
+        </div>
+
+        <div id="screen-1" class="screen flex-col items-center">
+            <h2 class="text-xl font-bold text-gray-400 mb-6 uppercase tracking-wider">Học từ mới</h2>
+            <div class="flex-1 w-full flex flex-col items-center justify-center">
+                <div class="w-full aspect-square rounded-3xl overflow-hidden border-4 border-gray-200 mb-6 shadow-sm relative cursor-pointer" onclick="playAudio('word')">
+                    <img id="flashcard-img" src="" alt="word" class="w-full h-full object-cover">
+                    <button class="absolute bottom-3 right-3 bg-blue-500 text-white p-4 rounded-full shadow-lg text-xl active:scale-95 transition">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                </div>
+                <h1 id="flashcard-en" class="text-4xl font-extrabold text-blue-600 mb-2 capitalize text-center"></h1>
+                <p id="flashcard-vi" class="text-xl text-gray-500 font-medium text-center"></p>
+            </div>
+            <button onclick="handleCorrect()" class="btn-duo w-full bg-green-500 border-b-4 border-green-700 text-white font-bold text-xl py-4 rounded-2xl mt-4">
+                Tiếp tục
+            </button>
+        </div>
+
+        <div id="screen-2" class="screen flex-col">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Đâu là đáp án đúng?</h2>
+            <div class="w-full h-56 rounded-3xl overflow-hidden border-4 border-gray-200 mb-6 shadow-sm relative">
+                <img id="quiz-img" src="" alt="quiz" class="w-full h-full object-cover">
+                <button onclick="playAudio('word')" class="absolute top-3 right-3 bg-white text-blue-500 p-3 rounded-full shadow hover:bg-gray-100">
+                    <i class="fas fa-volume-up"></i>
+                </button>
+            </div>
+            <div id="quiz-options" class="grid grid-cols-2 gap-3 flex-1 content-end"></div>
+        </div>
+
+        <div id="screen-3" class="screen flex-col">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Chữ cái còn thiếu?</h2>
+            <div class="w-full flex-1 flex flex-col items-center justify-center mb-6">
+                <div class="w-32 h-32 rounded-3xl overflow-hidden border-4 border-gray-200 mb-8 shadow-sm">
+                    <img id="spell-img" src="" alt="spell" class="w-full h-full object-cover">
+                </div>
+                <div id="spell-word" class="text-4xl font-extrabold tracking-[0.15em] text-gray-700 text-center break-all"></div>
+            </div>
+            <div id="spell-options" class="grid grid-cols-4 gap-2 mb-2 content-end"></div>
+        </div>
+
+        <div id="screen-4" class="screen flex-col">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Điền vào chỗ trống</h2>
+            <div class="flex-1 flex flex-col items-center justify-center p-6 bg-blue-50 rounded-3xl border-4 border-blue-100 mb-6 relative">
+                <button onclick="playAudio('sentence')" class="absolute top-3 right-3 text-blue-400 hover:text-blue-600 text-xl"><i class="fas fa-volume-up"></i></button>
+                <p id="sentence-text" class="text-2xl font-bold text-center text-gray-700 leading-relaxed"></p>
+            </div>
+            <div id="sentence-options" class="grid grid-cols-1 gap-3 content-end"></div>
+        </div>
+
+        <div id="screen-5" class="screen flex-col items-center text-center justify-center">
+            <i class="fas fa-trophy text-7xl text-yellow-400 mb-4 drop-shadow-lg"></i>
+            <h1 class="text-4xl font-extrabold text-orange-500 mb-2">Tuyệt vời!</h1>
+            <p class="text-lg text-gray-500 font-medium mb-8">Bạn nhận được <span id="final-xp" class="text-orange-500 font-bold text-2xl"></span> XP</p>
+            
+            <div class="w-full text-left bg-green-50 rounded-2xl p-4 border-2 border-green-200 mb-4">
+                <h3 class="text-green-700 font-bold mb-3"><i class="fas fa-check-circle mr-1"></i> Từ đã thuộc:</h3>
+                <div id="correct-list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div id="wrong-container" class="w-full text-left bg-red-50 rounded-2xl p-4 border-2 border-red-200 mb-4 hidden">
+                <h3 class="text-red-700 font-bold mb-3"><i class="fas fa-times-circle mr-1"></i> Cần ôn lại:</h3>
+                <div id="wrong-list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <button onclick="returnToHome()" class="btn-duo w-full bg-blue-500 border-b-4 border-blue-700 text-white font-bold text-xl py-4 rounded-2xl mt-auto shadow-lg hover:bg-blue-400">
+                <i class="fas fa-home mr-2"></i> Về trang chủ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. AUDIO & TTS SYSTEM ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSfx(type) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            if(type === 'correct') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            } else {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            }
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        function playAudio(type) {
+            const item = appData.categories[state.category].items[state.itemIndex];
+            const text = type === 'word' ? item.word : item.sentence.replace('___', item.sentenceAnswer);
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US'; utterance.rate = 0.85;
+            speechSynthesis.speak(utterance);
+        }
+
+        // --- 2. DATA (10 TOPICS x 5 WORDS EACH - LỚP 8) ---
+        const getImg = (word) => `https://loremflickr.com/400/400/${word.toLowerCase()}`;
+        
+        const appData = {
+            categories: {
+                leisure: { title: "Unit 1: Leisure Time", icon: "fa-gamepad", color: "bg-blue-500", items: [
+                    { word: "Skateboard", vi: "Trượt ván", image: getImg("skateboard"), quizOptions: ["Skateboard", "Bicycle", "Surfboard", "Scooter"], spellDisplay: "S K A T E B O A R _", spellAnswer: "D", spellOptions: ["D", "T", "P", "K"], sentence: "He likes to ride his ___ in the park.", sentenceAnswer: "Skateboard", sentenceOptions: ["Skateboard", "Car", "Boat", "Train"] },
+                    { word: "Origami", vi: "Nghệ thuật gấp giấy", image: getImg("origami"), quizOptions: ["Painting", "Origami", "Singing", "Dancing"], spellDisplay: "O R I G A _ I", spellAnswer: "M", spellOptions: ["M", "N", "L", "R"], sentence: "She folds paper to make ___ figures.", sentenceAnswer: "Origami", sentenceOptions: ["Origami", "Food", "Clothes", "House"] },
+                    { word: "Bracelet", vi: "Vòng đeo tay", image: getImg("bracelet"), quizOptions: ["Necklace", "Ring", "Bracelet", "Watch"], spellDisplay: "B R A C E L E _", spellAnswer: "T", spellOptions: ["T", "D", "S", "C"], sentence: "She wears a beautiful ___ on her wrist.", sentenceAnswer: "Bracelet", sentenceOptions: ["Bracelet", "Hat", "Shoe", "Shirt"] },
+                    { word: "Comedy", vi: "Hài kịch", image: getImg("comedy"), quizOptions: ["Tragedy", "Horror", "Action", "Comedy"], spellDisplay: "C O M E _ Y", spellAnswer: "D", spellOptions: ["D", "T", "B", "P"], sentence: "We laughed a lot watching the new ___.", sentenceAnswer: "Comedy", sentenceOptions: ["Comedy", "News", "Weather", "Match"] },
+                    { word: "Melody", vi: "Giai điệu", image: getImg("melody"), quizOptions: ["Rhythm", "Melody", "Lyric", "Beat"], spellDisplay: "M E L O _ Y", spellAnswer: "D", spellOptions: ["D", "T", "B", "P"], sentence: "The song has a very catchy ___.", sentenceAnswer: "Melody", sentenceOptions: ["Melody", "Noise", "Sound", "Voice"] }
+                ]},
+                countryside: { title: "Unit 2: Countryside", icon: "fa-tractor", color: "bg-green-600", items: [
+                    { word: "Harvest", vi: "Thu hoạch", image: getImg("harvest"), quizOptions: ["Plant", "Harvest", "Water", "Seed"], spellDisplay: "H A R V E S _", spellAnswer: "T", spellOptions: ["T", "D", "K", "P"], sentence: "Farmers are busy during the ___ time.", sentenceAnswer: "Harvest", sentenceOptions: ["Harvest", "Winter", "Night", "Sleep"] },
+                    { word: "Pasture", vi: "Đồng cỏ", image: getImg("pasture"), quizOptions: ["Desert", "Forest", "Pasture", "Mountain"], spellDisplay: "P A S T U R _", spellAnswer: "E", spellOptions: ["E", "A", "I", "U"], sentence: "The cows are grazing in the green ___.", sentenceAnswer: "Pasture", sentenceOptions: ["Pasture", "River", "House", "Sky"] },
+                    { word: "Cattle", vi: "Gia súc", image: getImg("cattle"), quizOptions: ["Bird", "Fish", "Cattle", "Insect"], spellDisplay: "C A _ T L E", spellAnswer: "T", spellOptions: ["T", "S", "C", "P"], sentence: "They raise a lot of ___ on the farm.", sentenceAnswer: "Cattle", sentenceOptions: ["Cattle", "Trees", "Cars", "Books"] },
+                    { word: "Orchard", vi: "Vườn cây ăn quả", image: getImg("orchard"), quizOptions: ["Orchard", "Beach", "Street", "City"], spellDisplay: "O R C H A R _", spellAnswer: "D", spellOptions: ["D", "T", "B", "P"], sentence: "We picked fresh apples from the ___.", sentenceAnswer: "Orchard", sentenceOptions: ["Orchard", "Supermarket", "Ocean", "Desert"] },
+                    { word: "Paddy", vi: "Cánh đồng lúa", image: getImg("paddy"), quizOptions: ["Paddy", "Corn", "Wheat", "Potato"], spellDisplay: "P A D _ Y", spellAnswer: "D", spellOptions: ["D", "B", "T", "P"], sentence: "The farmers are working in the ___ field.", sentenceAnswer: "Paddy", sentenceOptions: ["Paddy", "Snow", "Rock", "Cloud"] }
+                ]},
+                environment: { title: "Unit 7: Environment", icon: "fa-leaf", color: "bg-emerald-500", items: [
+                    { word: "Pollution", vi: "Sự ô nhiễm", image: getImg("pollution"), quizOptions: ["Nature", "Pollution", "Clean", "Fresh"], spellDisplay: "P O L L U T I O _", spellAnswer: "N", spellOptions: ["N", "M", "L", "R"], sentence: "Air ___ is a serious problem in big cities.", sentenceAnswer: "Pollution", sentenceOptions: ["Pollution", "Water", "Food", "Light"] },
+                    { word: "Recycle", vi: "Tái chế", image: getImg("recycle"), quizOptions: ["Burn", "Throw", "Recycle", "Waste"], spellDisplay: "R E C _ C L E", spellAnswer: "Y", spellOptions: ["Y", "I", "U", "A"], sentence: "We should ___ plastic bottles.", sentenceAnswer: "Recycle", sentenceOptions: ["Recycle", "Drink", "Eat", "Buy"] },
+                    { word: "Habitat", vi: "Môi trường sống", image: getImg("habitat"), quizOptions: ["Habitat", "School", "Office", "Hospital"], spellDisplay: "H A B I T A _", spellAnswer: "T", spellOptions: ["T", "D", "P", "S"], sentence: "The jungle is a natural ___ for tigers.", sentenceAnswer: "Habitat", sentenceOptions: ["Habitat", "Cage", "Zoo", "Room"] },
+                    { word: "Garbage", vi: "Rác thải", image: getImg("garbage"), quizOptions: ["Treasure", "Money", "Garbage", "Food"], spellDisplay: "G A R B A _ E", spellAnswer: "G", spellOptions: ["G", "C", "J", "K"], sentence: "Please put your ___ in the bin.", sentenceAnswer: "Garbage", sentenceOptions: ["Garbage", "Book", "Phone", "Shoe"] },
+                    { word: "Poison", vi: "Chất độc", image: getImg("poison"), quizOptions: ["Medicine", "Poison", "Water", "Candy"], spellDisplay: "P O I S _ N", spellAnswer: "O", spellOptions: ["O", "U", "A", "E"], sentence: "Some chemicals can act as a deadly ___.", sentenceAnswer: "Poison", sentenceOptions: ["Poison", "Drink", "Meal", "Gift"] }
+                ]},
+                disasters: { title: "Unit 9: Disasters", icon: "fa-house-crack", color: "bg-red-500", items: [
+                    { word: "Tornado", vi: "Lốc xoáy", image: getImg("tornado"), quizOptions: ["Tornado", "Rain", "Snow", "Fog"], spellDisplay: "T O R N A _ O", spellAnswer: "D", spellOptions: ["D", "T", "B", "P"], sentence: "The ___ destroyed many houses in the town.", sentenceAnswer: "Tornado", sentenceOptions: ["Tornado", "Sun", "Breeze", "Cloud"] },
+                    { word: "Volcano", vi: "Núi lửa", image: getImg("volcano"), quizOptions: ["Ocean", "Volcano", "River", "Lake"], spellDisplay: "V O L C A N _", spellAnswer: "O", spellOptions: ["O", "U", "A", "E"], sentence: "Lava comes out when a ___ erupts.", sentenceAnswer: "Volcano", sentenceOptions: ["Volcano", "Tree", "Flower", "Hill"] },
+                    { word: "Tsunami", vi: "Sóng thần", image: getImg("tsunami"), quizOptions: ["Earthquake", "Tsunami", "Fire", "Drought"], spellDisplay: "T S U N A _ I", spellAnswer: "M", spellOptions: ["M", "N", "L", "R"], sentence: "A huge ___ hit the coast after the earthquake.", sentenceAnswer: "Tsunami", sentenceOptions: ["Tsunami", "Wind", "Sand", "Rain"] },
+                    { word: "Drought", vi: "Hạn hán", image: getImg("drought"), quizOptions: ["Flood", "Drought", "Storm", "Blizzard"], spellDisplay: "D R O U G H _", spellAnswer: "T", spellOptions: ["T", "D", "S", "P"], sentence: "Plants die easily during a long ___.", sentenceAnswer: "Drought", sentenceOptions: ["Drought", "Winter", "Rain", "Flood"] },
+                    { word: "Earthquake", vi: "Động đất", image: getImg("earthquake"), quizOptions: ["Earthquake", "Flood", "Tornado", "Fire"], spellDisplay: "E A R T H Q U A _ E", spellAnswer: "K", spellOptions: ["K", "C", "T", "P"], sentence: "The ground shook violently during the ___.", sentenceAnswer: "Earthquake", sentenceOptions: ["Earthquake", "Rain", "Snow", "Wind"] }
+                ]},
+                technology: { title: "Unit 11: Technology", icon: "fa-microchip", color: "bg-indigo-500", items: [
+                    { word: "Smartphone", vi: "Điện thoại thông minh", image: getImg("smartphone"), quizOptions: ["Laptop", "Smartphone", "Tablet", "Camera"], spellDisplay: "S M A R T P H O N _", spellAnswer: "E", spellOptions: ["E", "A", "I", "U"], sentence: "I use my ___ to chat with friends.", sentenceAnswer: "Smartphone", sentenceOptions: ["Smartphone", "Book", "Pen", "Desk"] },
+                    { word: "Internet", vi: "Mạng quốc tế", image: getImg("internet"), quizOptions: ["Radio", "Television", "Internet", "Newspaper"], spellDisplay: "I N T E R N _ T", spellAnswer: "E", spellOptions: ["E", "A", "O", "I"], sentence: "You can find a lot of information on the ___.", sentenceAnswer: "Internet", sentenceOptions: ["Internet", "Street", "Tree", "Wall"] },
+                    { word: "Screen", vi: "Màn hình", image: getImg("screen"), quizOptions: ["Keyboard", "Mouse", "Screen", "Battery"], spellDisplay: "S C R E _ N", spellAnswer: "E", spellOptions: ["E", "A", "O", "I"], sentence: "Staring at the computer ___ is bad for eyes.", sentenceAnswer: "Screen", sentenceOptions: ["Screen", "Chair", "Table", "Door"] },
+                    { word: "Battery", vi: "Pin", image: getImg("battery"), quizOptions: ["Charger", "Cable", "Battery", "Plug"], spellDisplay: "B A _ T E R Y", spellAnswer: "T", spellOptions: ["T", "D", "S", "C"], sentence: "My phone is dead. It needs a new ___.", sentenceAnswer: "Battery", sentenceOptions: ["Battery", "Screen", "Case", "Speaker"] },
+                    { word: "Keyboard", vi: "Bàn phím", image: getImg("keyboard"), quizOptions: ["Mouse", "Monitor", "Keyboard", "Speaker"], spellDisplay: "K E Y B O A R _", spellAnswer: "D", spellOptions: ["D", "T", "P", "B"], sentence: "I type fast using my mechanical ___.", sentenceAnswer: "Keyboard", sentenceOptions: ["Keyboard", "Earphone", "Mouse", "Screen"] }
+                ]},
+                space: { title: "Unit 12: Outer Space", icon: "fa-user-astronaut", color: "bg-purple-600", items: [
+                    { word: "Planet", vi: "Hành tinh", image: getImg("planet"), quizOptions: ["Star", "Moon", "Planet", "Comet"], spellDisplay: "P L A N _ T", spellAnswer: "E", spellOptions: ["E", "A", "O", "I"], sentence: "Earth is the third ___ from the Sun.", sentenceAnswer: "Planet", sentenceOptions: ["Planet", "Star", "Cloud", "Meteor"] },
+                    { word: "Galaxy", vi: "Thiên hà", image: getImg("galaxy"), quizOptions: ["Galaxy", "Sky", "Cloud", "Atmosphere"], spellDisplay: "G A L A _ Y", spellAnswer: "X", spellOptions: ["X", "S", "C", "Z"], sentence: "Our solar system is in the Milky Way ___.", sentenceAnswer: "Galaxy", sentenceOptions: ["Galaxy", "City", "Country", "Earth"] },
+                    { word: "Astronaut", vi: "Phi hành gia", image: getImg("astronaut"), quizOptions: ["Doctor", "Teacher", "Astronaut", "Pilot"], spellDisplay: "A S T R O N A U _", spellAnswer: "T", spellOptions: ["T", "D", "P", "S"], sentence: "The ___ floated outside the spaceship.", sentenceAnswer: "Astronaut", sentenceOptions: ["Astronaut", "Driver", "Farmer", "Chef"] },
+                    { word: "Rocket", vi: "Tên lửa", image: getImg("rocket"), quizOptions: ["Car", "Train", "Plane", "Rocket"], spellDisplay: "R O _ K E T", spellAnswer: "C", spellOptions: ["C", "K", "T", "S"], sentence: "The ___ launched into space with a loud roar.", sentenceAnswer: "Rocket", sentenceOptions: ["Rocket", "Bicycle", "Bus", "Boat"] },
+                    { word: "Alien", vi: "Người ngoài hành tinh", image: getImg("alien"), quizOptions: ["Human", "Animal", "Alien", "Robot"], spellDisplay: "A L _ E N", spellAnswer: "I", spellOptions: ["I", "E", "A", "U"], sentence: "Do you believe that an ___ exists on Mars?", sentenceAnswer: "Alien", sentenceOptions: ["Alien", "Dog", "Cat", "Bird"] }
+                ]},
+                shopping: { title: "Unit 8: Shopping", icon: "fa-cart-shopping", color: "bg-pink-500", items: [
+                    { word: "Discount", vi: "Giảm giá", image: getImg("discount"), quizOptions: ["Price", "Discount", "Tax", "Fee"], spellDisplay: "D I S C O U N _", spellAnswer: "T", spellOptions: ["T", "D", "S", "P"], sentence: "I bought this shirt with a 50% ___.", sentenceAnswer: "Discount", sentenceOptions: ["Discount", "Tag", "Label", "Box"] },
+                    { word: "Customer", vi: "Khách hàng", image: getImg("customer"), quizOptions: ["Seller", "Manager", "Customer", "Staff"], spellDisplay: "C U S T O M E _", spellAnswer: "R", spellOptions: ["R", "L", "N", "S"], sentence: "The shop assistant is helping a ___.", sentenceAnswer: "Customer", sentenceOptions: ["Customer", "Dog", "Bird", "Car"] },
+                    { word: "Receipt", vi: "Biên lai", image: getImg("receipt"), quizOptions: ["Ticket", "Receipt", "Card", "Money"], spellDisplay: "R E C E I P _", spellAnswer: "T", spellOptions: ["T", "D", "S", "C"], sentence: "Keep the ___ in case you want to return it.", sentenceAnswer: "Receipt", sentenceOptions: ["Receipt", "Bag", "Box", "Shirt"] },
+                    { word: "Product", vi: "Sản phẩm", image: getImg("product"), quizOptions: ["Material", "Service", "Product", "Tool"], spellDisplay: "P R O D U _ T", spellAnswer: "C", spellOptions: ["C", "K", "S", "T"], sentence: "This new ___ is very popular right now.", sentenceAnswer: "Product", sentenceOptions: ["Product", "Water", "Air", "Time"] },
+                    { word: "Bargain", vi: "Món hời / Mặc cả", image: getImg("bargain"), quizOptions: ["Waste", "Bargain", "Loss", "Debt"], spellDisplay: "B A R G A _ N", spellAnswer: "I", spellOptions: ["I", "E", "A", "U"], sentence: "Getting this phone for $100 was a real ___.", sentenceAnswer: "Bargain", sentenceOptions: ["Bargain", "Mistake", "Problem", "Joke"] }
+                ]},
+                traditions: { title: "Unit 4: Traditions", icon: "fa-landmark", color: "bg-amber-600", items: [
+                    { word: "Custom", vi: "Phong tục", image: getImg("custom"), quizOptions: ["Law", "Rule", "Custom", "Habit"], spellDisplay: "C U S T _ M", spellAnswer: "O", spellOptions: ["O", "U", "A", "E"], sentence: "It is a local ___ to bow when greeting.", sentenceAnswer: "Custom", sentenceOptions: ["Custom", "Crime", "Mistake", "Job"] },
+                    { word: "Respect", vi: "Sự tôn trọng", image: getImg("respect"), quizOptions: ["Hate", "Respect", "Anger", "Fear"], spellDisplay: "R E S P _ C T", spellAnswer: "E", spellOptions: ["E", "A", "I", "O"], sentence: "We must show ___ to older people.", sentenceAnswer: "Respect", sentenceOptions: ["Respect", "Money", "Food", "Clothes"] },
+                    { word: "Worship", vi: "Thờ cúng", image: getImg("worship"), quizOptions: ["Play", "Worship", "Eat", "Study"], spellDisplay: "W O R S H _ P", spellAnswer: "I", spellOptions: ["I", "E", "A", "U"], sentence: "Many people ___ their ancestors at home.", sentenceAnswer: "Worship", sentenceOptions: ["Worship", "Clean", "Paint", "Cook"] },
+                    { word: "Legend", vi: "Truyền thuyết", image: getImg("legend"), quizOptions: ["Fact", "News", "Legend", "Science"], spellDisplay: "L E G _ N D", spellAnswer: "E", spellOptions: ["E", "A", "I", "O"], sentence: "According to the ___, a dragon lives here.", sentenceAnswer: "Legend", sentenceOptions: ["Legend", "Report", "Teacher", "Doctor"] },
+                    { word: "Ritual", vi: "Nghi lễ", image: getImg("ritual"), quizOptions: ["Party", "Game", "Ritual", "Sport"], spellDisplay: "R I T U _ L", spellAnswer: "A", spellOptions: ["A", "E", "I", "O"], sentence: "The wedding includes a traditional tea ___.", sentenceAnswer: "Ritual", sentenceOptions: ["Ritual", "Match", "Race", "Movie"] }
+                ]},
+                festivals: { title: "Unit 5: Festivals", icon: "fa-masks-theater", color: "bg-fuchsia-500", items: [
+                    { word: "Parade", vi: "Cuộc diễu hành", image: getImg("parade"), quizOptions: ["Meeting", "Parade", "Class", "Test"], spellDisplay: "P A R A _ E", spellAnswer: "D", spellOptions: ["D", "T", "B", "P"], sentence: "People watched the colorful ___ on the street.", sentenceAnswer: "Parade", sentenceOptions: ["Parade", "Movie", "Book", "Screen"] },
+                    { word: "Costume", vi: "Trang phục", image: getImg("costume"), quizOptions: ["Food", "Drink", "Costume", "House"], spellDisplay: "C O S T U M _", spellAnswer: "E", spellOptions: ["E", "A", "O", "I"], sentence: "She wore a scary ___ for Halloween.", sentenceAnswer: "Costume", sentenceOptions: ["Costume", "Car", "Bike", "Shoe"] },
+                    { word: "Lantern", vi: "Đèn lồng", image: getImg("lantern"), quizOptions: ["Candle", "Lamp", "Lantern", "Torch"], spellDisplay: "L A N T E R _", spellAnswer: "N", spellOptions: ["N", "M", "L", "R"], sentence: "We hung a red ___ outside the door.", sentenceAnswer: "Lantern", sentenceOptions: ["Lantern", "Book", "Pen", "Bag"] },
+                    { word: "Feast", vi: "Bữa yến tiệc", image: getImg("feast"), quizOptions: ["Snack", "Fast", "Feast", "Diet"], spellDisplay: "F E A S _", spellAnswer: "T", spellOptions: ["T", "D", "P", "S"], sentence: "The family gathered for a big Thanksgiving ___.", sentenceAnswer: "Feast", sentenceOptions: ["Feast", "Walk", "Run", "Sleep"] },
+                    { word: "Carnival", vi: "Lễ hội hóa trang", image: getImg("carnival"), quizOptions: ["Funeral", "Carnival", "Exam", "Meeting"], spellDisplay: "C A R N _ V A L", spellAnswer: "I", spellOptions: ["I", "E", "A", "O"], sentence: "Rio is famous for its vibrant ___.", sentenceAnswer: "Carnival", sentenceOptions: ["Carnival", "Snow", "Rain", "Wind"] }
+                ]},
+                health: { title: "Health & Lifestyle", icon: "fa-heart-pulse", color: "bg-teal-500", items: [
+                    { word: "Disease", vi: "Bệnh tật", image: getImg("disease"), quizOptions: ["Health", "Disease", "Cure", "Energy"], spellDisplay: "D I S E A S _", spellAnswer: "E", spellOptions: ["E", "A", "I", "O"], sentence: "Washing hands helps prevent the spread of ___.", sentenceAnswer: "Disease", sentenceOptions: ["Disease", "Joy", "Money", "Food"] },
+                    { word: "Medicine", vi: "Thuốc", image: getImg("medicine"), quizOptions: ["Poison", "Food", "Medicine", "Candy"], spellDisplay: "M E D I C I N _", spellAnswer: "E", spellOptions: ["E", "A", "O", "I"], sentence: "The doctor gave him some ___ for his cough.", sentenceAnswer: "Medicine", sentenceOptions: ["Medicine", "Water", "Juice", "Milk"] },
+                    { word: "Fitness", vi: "Sự cân đối / Thể hình", image: getImg("fitness"), quizOptions: ["Fatness", "Sickness", "Fitness", "Weakness"], spellDisplay: "F I T N E S _", spellAnswer: "S", spellOptions: ["S", "T", "C", "P"], sentence: "He goes to the gym to improve his ___.", sentenceAnswer: "Fitness", sentenceOptions: ["Fitness", "Car", "House", "Hair"] },
+                    { word: "Calorie", vi: "Năng lượng / Calo", image: getImg("calorie"), quizOptions: ["Vitamin", "Mineral", "Calorie", "Protein"], spellDisplay: "C A L O R I _", spellAnswer: "E", spellOptions: ["E", "A", "O", "I"], sentence: "A slice of cake has a lot of ___s.", sentenceAnswer: "Calorie", sentenceOptions: ["Calorie", "Water", "Air", "Salt"] },
+                    { word: "Routine", vi: "Thói quen hàng ngày", image: getImg("routine"), quizOptions: ["Surprise", "Event", "Routine", "Accident"], spellDisplay: "R O U T I N _", spellAnswer: "E", spellOptions: ["E", "A", "O", "I"], sentence: "Exercise is an important part of my daily ___.", sentenceAnswer: "Routine", sentenceOptions: ["Routine", "Food", "Clothes", "Shoes"] }
+                ]}
+            }
+        };
+
+        // --- 3. STATE & LOGIC ---
+        let currentDifficulty = 'normal'; // default
+        let state = { category: null, itemIndex: 0, phase: 0, score: 0, xp: 0, correct: new Set(), wrong: new Set(), failedCurrent: false };
+
+        function setDifficulty(level, btn) {
+            currentDifficulty = level;
+            document.querySelectorAll('.difficulty-btn').forEach(b => { b.classList.remove('active', 'bg-blue-500', 'text-white', 'border-blue-600'); b.classList.add('bg-white', 'text-gray-600'); });
+            btn.classList.add('active', 'bg-blue-500', 'text-white', 'border-blue-600');
+            btn.classList.remove('bg-white', 'text-gray-600');
+            
+            const desc = document.getElementById('difficulty-desc');
+            if(level === 'easy') desc.innerText = "Bao gồm: Học từ ➡️ Trắc nghiệm (2 lựa chọn)";
+            if(level === 'normal') desc.innerText = "Bao gồm: Học từ ➡️ Trắc nghiệm ➡️ Điền chữ";
+            if(level === 'hard') desc.innerText = "Bao gồm: Học từ ➡️ Trắc nghiệm ➡️ Điền chữ ➡️ Điền câu";
+        }
+
+        function initApp() {
+            const list = document.getElementById('category-list');
+            list.innerHTML = '';
+            for (let key in appData.categories) {
+                const cat = appData.categories[key];
+                list.innerHTML += `
+                    <button onclick="startGame('${key}')" class="btn-duo w-full ${cat.color} border-b-4 border-black/20 text-white rounded-2xl p-4 flex items-center shadow-sm">
+                        <div class="bg-white/20 w-12 h-12 flex justify-center items-center rounded-xl mr-4 text-2xl"><i class="fas ${cat.icon}"></i></div>
+                        <div class="text-left flex-1">
+                            <h3 class="text-lg font-bold">${cat.title}</h3>
+                            <p class="text-white/80 text-xs font-medium">${cat.items.length} từ vựng</p>
+                        </div>
+                        <i class="fas fa-play-circle text-2xl text-white/50"></i>
+                    </button>
+                `;
+            }
+        }
+
+        function startGame(catKey) {
+            state = { category: catKey, itemIndex: 0, phase: 1, score: 0, xp: 0, correct: new Set(), wrong: new Set(), failedCurrent: false };
+            document.getElementById('top-bar').classList.remove('hidden'); document.getElementById('top-bar').classList.add('flex');
+            document.getElementById('confetti-canvas').classList.add('hidden');
+            renderPhase();
+        }
+
+        function returnToHome() {
+            document.getElementById('top-bar').classList.add('hidden'); document.getElementById('top-bar').classList.remove('flex');
+            state.phase = 0;
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById('screen-0').classList.add('active');
+        }
+
+        function getOpts(arr, count) {
+            let shuffled = [...arr].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, count);
+        }
+
+        function renderPhase() {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(`screen-${state.phase}`).classList.add('active');
+            if (state.phase === 0) return;
+
+            updateProgress();
+            const item = appData.categories[state.category].items[state.itemIndex];
+
+            if (state.phase === 1) { // Flashcard
+                document.getElementById('flashcard-img').src = item.image;
+                document.getElementById('flashcard-en').innerText = item.word;
+                document.getElementById('flashcard-vi').innerText = item.vi;
+                setTimeout(() => playAudio('word'), 400);
+            } 
+            else if (state.phase === 2) { // Quiz
+                document.getElementById('quiz-img').src = item.image;
+                const optsBox = document.getElementById('quiz-options'); optsBox.innerHTML = '';
+                
+                // Difficulty mod: Easy shows 2 options, Normal/Hard shows 4
+                let optCount = currentDifficulty === 'easy' ? 2 : 4;
+                let finalOpts = [...item.quizOptions];
+                if(optCount === 2) {
+                    finalOpts = [item.word, item.quizOptions.find(o => o !== item.word)].sort(() => 0.5 - Math.random());
+                }
+
+                finalOpts.forEach(opt => {
+                    optsBox.innerHTML += `<button onclick="checkAns(this, '${opt}', '${item.word}')" class="btn-duo bg-white border-2 border-gray-200 border-b-4 hover:bg-blue-50 text-gray-700 font-bold text-xl py-5 rounded-2xl">${opt}</button>`;
+                });
+                setTimeout(() => playAudio('word'), 400);
+            }
+            else if (state.phase === 3) { // Spell
+                document.getElementById('spell-img').src = item.image;
+                document.getElementById('spell-word').innerText = item.spellDisplay;
+                const optsBox = document.getElementById('spell-options'); optsBox.innerHTML = '';
+                item.spellOptions.forEach(opt => {
+                    optsBox.innerHTML += `<button onclick="checkAns(this, '${opt}', '${item.spellAnswer}')" class="btn-duo bg-white border-2 border-gray-200 border-b-4 hover:bg-blue-50 text-gray-700 font-bold text-2xl py-4 rounded-2xl">${opt}</button>`;
+                });
+            }
+            else if (state.phase === 4) { // Sentence
+                document.getElementById('sentence-text').innerHTML = item.sentence.replace('___', '<span class="text-gray-300 border-b-4 border-gray-300 px-4">___</span>');
+                const optsBox = document.getElementById('sentence-options'); optsBox.innerHTML = '';
+                item.sentenceOptions.forEach(opt => {
+                    optsBox.innerHTML += `<button onclick="checkAns(this, '${opt}', '${item.sentenceAnswer}')" class="btn-duo w-full bg-white border-2 border-gray-200 border-b-4 hover:bg-blue-50 text-gray-700 font-bold text-xl py-4 rounded-2xl">${opt}</button>`;
+                });
+            }
+            else if (state.phase === 5) { // Result
+                document.getElementById('top-bar').classList.add('hidden');
+                document.getElementById('final-xp').innerText = state.xp;
+                const cList = document.getElementById('correct-list'); const wList = document.getElementById('wrong-list');
+                cList.innerHTML = ''; wList.innerHTML = '';
+                
+                state.correct.forEach(w => cList.innerHTML += `<span class="bg-white text-green-700 px-3 py-1 rounded-lg border border-green-200 font-bold text-sm">${w}</span>`);
+                if(state.wrong.size > 0) {
+                    document.getElementById('wrong-container').classList.remove('hidden');
+                    state.wrong.forEach(w => wList.innerHTML += `<span class="bg-white text-red-700 px-3 py-1 rounded-lg border border-red-200 font-bold text-sm">${w}</span>`);
+                } else {
+                    document.getElementById('wrong-container').classList.add('hidden');
+                }
+                triggerConfetti();
+            }
+        }
+
+        function checkAns(btn, selected, correct) {
+            const parent = btn.parentElement;
+            Array.from(parent.children).forEach(child => child.disabled = true);
+            const item = appData.categories[state.category].items[state.itemIndex];
+
+            if (selected === correct) {
+                playSfx('correct');
+                btn.classList.remove('bg-white', 'text-gray-700', 'border-gray-200');
+                btn.classList.add('bg-green-500', 'text-white', 'border-green-700');
+                if(!state.failedCurrent) { state.correct.add(item.word); state.xp += 10; }
+                
+                // Update text visually for Spelling/Sentence
+                if(state.phase === 3) document.getElementById('spell-word').innerText = item.word.toUpperCase();
+                if(state.phase === 4) document.getElementById('sentence-text').innerHTML = item.sentence.replace('___', `<span class="text-green-500">${item.sentenceAnswer}</span>`);
+
+                setTimeout(handleCorrect, 600);
+            } else {
+                playSfx('wrong');
+                state.failedCurrent = true;
+                state.wrong.add(item.word); state.correct.delete(item.word);
+                btn.classList.remove('bg-white', 'text-gray-700', 'border-gray-200');
+                btn.classList.add('bg-red-500', 'text-white', 'border-red-700');
+                document.getElementById(`screen-${state.phase}`).classList.add('shake');
+                setTimeout(() => {
+                    document.getElementById(`screen-${state.phase}`).classList.remove('shake');
+                    Array.from(parent.children).forEach(child => {
+                        if(child !== btn) child.disabled = false; // re-enable others
+                    });
+                }, 400);
+            }
+        }
+
+        function handleCorrect() {
+            // Difficulty Logic Controller
+            let maxPhase = 4; // Hard
+            if(currentDifficulty === 'easy') maxPhase = 2;
+            if(currentDifficulty === 'normal') maxPhase = 3;
+
+            state.phase++;
+            if (state.phase > maxPhase) {
+                state.itemIndex++;
+                state.phase = 1; // loop back to flashcard
+                state.failedCurrent = false; // reset flag
+            }
+            if (state.itemIndex >= appData.categories[state.category].items.length) {
+                state.phase = 5; // End screen
+            }
+            renderPhase();
+        }
+
+        function updateProgress() {
+            let maxPhase = currentDifficulty === 'easy' ? 2 : (currentDifficulty === 'normal' ? 3 : 4);
+            const totalSteps = appData.categories[state.category].items.length * maxPhase;
+            const currentStep = (state.itemIndex * maxPhase) + (state.phase - 1);
+            const percent = state.phase === 5 ? 100 : Math.max(0, (currentStep / totalSteps) * 100);
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('xp-counter').innerText = state.xp;
+        }
+
+        // --- 4. SIMPLE CONFETTI ---
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.classList.remove('hidden');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            let particles = [];
+            const colors = ['#fce18a', '#ff726d', '#b48def', '#f4306d'];
+            for(let i=0; i<100; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 10 + 5, h: Math.random() * 10 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vy: Math.random() * 3 + 2, vx: Math.random() * 2 - 1
+                });
+            }
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.w, p.h);
+                    p.y += p.vy; p.x += p.vx;
+                    if(p.y > canvas.height) p.y = -10;
+                });
+                if(state.phase === 5) requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // Init
+        window.onload = initApp;
+    </script>
+</body>
+</html>
